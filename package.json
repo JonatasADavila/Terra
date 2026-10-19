@@ -1,7 +1,9 @@
 {
   "name": "terra-mob",
   "version": "0.1.0",
-  "engines": { "node": ">=24.19.0" },
+  "engines": {
+    "node": ">=24.19.0"
+  },
   "description": "Mobilidade urbana sustentável — Terra Mob",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -32,6 +34,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261019.1",
     "@playwright/test": "^1.64.1",
+    "@types/node": "^24.19.2",
     "typescript": "^7.0.2",
     "undici": "^8.12.2",
     "vite": "^8.3.4",
