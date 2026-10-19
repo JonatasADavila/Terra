@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   // Contract fixtures isolate UI behavior and avoid automated traffic to public map services.
   await page.route('https://tile.openstreetmap.org/**', route => route.abort());
+  await page.route('**/api/reports**', route => route.fulfill({ json: { reports: [], updatedAt: Date.now() } }));
   await page.route('**/api/config', route => route.fulfill({ json: { cycling: false, walking: false, transit: false, traffic: false } }));
   await page.route('**/api/routes?**', route => route.fulfill({ json: {
     provider: 'OSRM · OpenStreetMap', traffic: false,
@@ -69,6 +70,8 @@ test('shows actionable errors and recovers after retry', async ({ page }) => {
 });
 
 test('mobile layout fits the viewport and the map can be revealed', async ({ page }) => {
+  // Real routing engines can snap endpoints away from the requested place.
+  await page.route('**/api/routes?**', route => route.fulfill({ json: { provider: 'OSRM · OpenStreetMap', traffic: false, routes: [{ id: '0', name: 'Rua de acesso ao parque', duration: 600, distance: 4000, steps: [], geometry: { type: 'LineString', coordinates: [[-46.57525, -23.54075], [-46.57, -23.55]] } }] } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -88,4 +91,67 @@ test('mobile layout fits the viewport and the map can be revealed', async ({ pag
   await expect(page.getByRole('button', { name: 'Planejar trajeto', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Planejar trajeto', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Encontrar caminhos' })).toBeVisible();
+});
+
+test('combines arrival estimates and community incidents in the same route', async ({ page }) => {
+  let confirmed = false;
+  const report = { id: 'test-report', type: 'construction', lon: -46.5701, lat: -23.55, note: 'Obras na faixa da direita', createdAt: Date.now(), expiresAt: Date.now() + 5400000, confirmations: 0, mine: false, confirmed: false };
+  await page.route('**/api/reports**', async route => {
+    if (route.request().method() === 'POST') { confirmed = true; return route.fulfill({ json: { report: { ...report, confirmations: 1, confirmed: true } } }); }
+    return route.fulfill({ json: { reports: [{ ...report, confirmations: confirmed ? 1 : 0, confirmed }], updatedAt: Date.now() } });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Obras · relato da comunidade' })).toBeVisible();
+  await page.getByRole('button', { name: 'Encontrar caminhos' }).click();
+  await expect(page.locator('.arrival-time')).toHaveText(/Chega às \d{2}:\d{2}/);
+  await expect(page.locator('[data-route-incidents]')).toHaveText('1 relato próximo');
+  await page.locator('#route-alerts').getByRole('button', { name: /Obras/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Obras na faixa da direita');
+  await page.getByRole('button', { name: 'Também vi isso' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  expect(confirmed).toBe(true);
+  await page.getByRole('button', { name: 'Mostrar ocorrências da comunidade' }).click();
+  await expect(page.locator('.incident-marker')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostrar ocorrências da comunidade' }).click();
+  await expect(page.locator('.incident-marker')).toHaveCount(1);
+});
+
+test('publishes with consent, filters the feed and lets the author end the report', async ({ page }) => {
+  let reports: Record<string, unknown>[] = [], posts = 0;
+  await page.route('**/api/reports**', async route => {
+    if (route.request().method() === 'POST') {
+      const input = route.request().postDataJSON(); posts++;
+      expect(input.consent).toBe(true);
+      reports = [{ ...input, id: 'test-own-report', createdAt: Date.now(), expiresAt: Date.now() + 5400000, mine: true, confirmed: false, confirmations: 0 }];
+      return route.fulfill({ status: 201, json: { report: reports[0] } });
+    }
+    if (route.request().method() === 'DELETE') { reports = []; return route.fulfill({ json: { deleted: true } }); }
+    return route.fulfill({ json: { reports, updatedAt: Date.now() } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Relatar ocorrência', exact: true }).click();
+  await page.getByRole('button', { name: 'Escolher no mapa' }).click();
+  await expect(page.locator('#pick-point-prompt')).toBeVisible();
+  await page.getByRole('button', { name: 'Relatar ocorrência', exact: true }).click();
+  await expect(page.locator('#pick-point-prompt')).not.toBeVisible();
+  await page.getByRole('radio', { name: 'Via bloqueada', exact: true }).check();
+  await page.getByRole('button', { name: 'Usar centro do mapa' }).click();
+  await page.getByLabel('Conte um pouco mais').fill('<img src=x onerror=alert(1)>');
+  await page.getByRole('button', { name: 'Publicar relato' }).click();
+  expect(posts).toBe(0);
+  await page.getByRole('checkbox', { name: /Concordo em publicar/ }).check();
+  await page.getByRole('button', { name: 'Publicar relato' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.getByRole('button', { name: 'Comunidade', exact: true }).click();
+  await expect(page.locator('.community-card')).toHaveCount(1);
+  await expect(page.locator('.community-card')).toContainText('<img src=x onerror=alert(1)>');
+  expect(await page.locator('.community-card img').count()).toBe(0);
+  await page.getByRole('button', { name: 'Obras', exact: true }).click();
+  await expect(page.getByText('Nenhum relato desse tipo')).toBeVisible();
+  await page.getByRole('button', { name: 'Todas', exact: true }).click();
+  await page.locator('.community-card').click();
+  await page.getByRole('button', { name: 'Encerrar meu relato' }).click();
+  await page.getByRole('button', { name: 'Sim, encerrar relato' }).click();
+  await expect(page.locator('.community-card')).toHaveCount(0);
+  await expect(page.locator('.incident-marker')).toHaveCount(0);
 });

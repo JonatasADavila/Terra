@@ -1,9 +1,12 @@
 import { ApiError, normalizeOSRM, parseCoordinate } from './routing';
 import type { Route } from '../src/types';
+import { communityRequest } from './community';
+export { Community } from './community';
 
 interface Env {
   ASSETS: Fetcher;
   GEOCODER: DurableObjectNamespace;
+  COMMUNITY?: DurableObjectNamespace;
   ORS_API_KEY?: string;
   NOMINATIM_BASE_URL?: string;
   OSRM_BASE_URL?: string;
@@ -66,6 +69,11 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (url.pathname === '/api/reports' || /^\/api\/reports\/[a-f0-9-]{36}(?:\/confirm)?$/.test(url.pathname)) {
+      if (!env.COMMUNITY) return json({ error: 'A comunidade ainda não está configurada no servidor.' }, 503);
+      try { return await communityRequest(request, env.COMMUNITY); }
+      catch { return json({ error: 'Não foi possível acessar a comunidade. Tente atualizar.' }, 503); }
+    }
     if (request.method !== 'GET') return json({ error: 'Método não permitido.' }, 405, { Allow: 'GET' });
     try {
       if (url.pathname === '/api/health') return json({ status: 'ok', service: 'terra-mob' });
