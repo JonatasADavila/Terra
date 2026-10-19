@@ -170,7 +170,7 @@ function renderRoutes(error?: string) {
 }
 function selectRoute(index: number) {
   if (!routes[index]) return;
-  selected = index; map.setRoutes(routes, selected); renderRoutes();
+  selected = index; map.setRoutes(routes, selected, true); renderRoutes();
 }
 async function calculate() {
   if (!from) { await search('from'); return; }

@@ -70,6 +70,8 @@ test('shows actionable errors and recovers after retry', async ({ page }) => {
 });
 
 test('mobile layout fits the viewport and the map can be revealed', async ({ page }) => {
+  // Real routing engines can snap endpoints away from the requested place.
+  await page.route('**/api/routes?**', route => route.fulfill({ json: { provider: 'OSRM · OpenStreetMap', traffic: false, routes: [{ id: '0', name: 'Rua de acesso ao parque', duration: 600, distance: 4000, steps: [], geometry: { type: 'LineString', coordinates: [[-46.57525, -23.54075], [-46.57, -23.55]] } }] } }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

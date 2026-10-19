@@ -68,7 +68,12 @@ export class TerraMap {
     // Camera fitting only needs the initialized style, not completed tile loads.
     if (!this.map.getSource('routes')) { this.pendingFit = true; return; }
     this.pendingFit = false;
-    const coordinates = this.routes[this.selected]?.geometry.coordinates ?? this.points.filter((p): p is Place => !!p).map(p => [p.lon, p.lat] as [number, number]);
+    // A car route can snap to a nearby accessible street rather than the
+    // requested park/building centroid. Keep the requested pins visible too.
+    const coordinates = [
+      ...(this.routes[this.selected]?.geometry.coordinates ?? []),
+      ...this.points.filter((p): p is Place => !!p).map(p => [p.lon, p.lat] as [number, number]),
+    ];
     if (!coordinates.length) return;
     const bounds = coordinates.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
     this.map.fitBounds(bounds, { padding: window.innerWidth < 720 ? 55 : 100, maxZoom: 15, duration: 650 });
