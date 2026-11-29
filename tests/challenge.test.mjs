@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {challengeSource,mobilitySource,trafficSource} from './load-source.mjs';
+import {deflateRawSync} from 'node:zlib';
+const {rankingWindow,earnedPoints,progress}=await import(challengeSource);
+const {validateTrack}=await import(mobilitySource);
+const {readTrafficArchive,trafficSegments}=await import(trafficSource);
+const date='2026-11-15T01:00:00.000Z';
+const expected={day:['2026-11-14T03:00:00.000Z','2026-11-15T03:00:00.000Z'],week:['2026-11-09T03:00:00.000Z','2026-11-16T03:00:00.000Z'],month:['2026-11-01T03:00:00.000Z','2026-12-01T03:00:00.000Z'],year:['2026-01-01T03:00:00.000Z','2027-01-01T03:00:00.000Z']};
+for(const [unit,range] of Object.entries(expected)){const w=rankingWindow(unit,Date.parse(date));assert.deepEqual([new Date(w.start).toISOString(),new Date(w.end).toISOString()],range);}
+assert.equal(rankingWindow('week',Date.parse('2026-11-16T03:00:00Z')).start,Date.parse('2026-11-16T03:00:00Z'));
+assert.equal(earnedPoints(1200,601),14);assert.equal(progress(350).rank.name,'Navegador');assert.equal(progress(3000).next,null);
+const start=Date.now()-480000;const samples=[{lng:0,t:0},{lng:.0007,t:60},{lng:.0007,t:120},{lng:.0007,t:180},{lng:.0007,t:240},{lng:.0007,t:300},{lng:.0014,t:360}].map(({lng,t})=>({lat:0,lng,time:start+t*1000,accuracy:5}));
+const track=validateTrack(samples,'scooter',start,start+370000);assert.equal(track.seconds,120);assert.equal(track.points,1);
+assert.throws(()=>validateTrack(samples.map((s,i)=>({...s,lng:i*.02})),'scooter',start,start+370000),/Velocidade/);
+assert.throws(()=>validateTrack(samples.map((s,i)=>({...s,time:start+i*95000})),'bike',start,start+580000),/GPS confiável/);
+const xml='<kml><Placemark><name>Teste &amp; via</name><description><![CDATA[<div>Velocidade média: 12,5 km/h</div>]]></description><LineString><coordinates>-46.6,-23.5,0 -46.61,-23.52,0</coordinates></LineString></Placemark><Placemark><name>Sem medição</name><LineString><coordinates>-46.62,-23.51 -46.63,-23.50</coordinates></LineString></Placemark></kml>';
+const name=Buffer.from('data/doc.kml'),raw=Buffer.from(xml),zip=deflateRawSync(raw),head=Buffer.alloc(30),directory=Buffer.alloc(46),end=Buffer.alloc(22);
+head.writeUInt32LE(0x04034b50);head.writeUInt16LE(8,8);head.writeUInt16LE(name.length,26);
+directory.writeUInt32LE(0x02014b50);directory.writeUInt16LE(8,10);directory.writeUInt32LE(zip.length,20);directory.writeUInt32LE(raw.length,24);directory.writeUInt16LE(name.length,28);
+end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(directory.length+name.length,12);end.writeUInt32LE(head.length+name.length+zip.length,16);
+assert.equal(await readTrafficArchive(new Response(Buffer.concat([head,name,zip,directory,name,end]))),xml);
+assert.equal(await readTrafficArchive(new Response(xml)),xml);
+assert.deepEqual(trafficSegments(xml).segments.map(s=>[s.name,s.speed]),[['Teste & via',12.5],['Sem medição',null]]);
+await assert.rejects(()=>readTrafficArchive(new Response(new Uint8Array([80,75,0,0]))),/KMZ inválido/);
+await assert.rejects(()=>readTrafficArchive(new Response('x',{headers:{'Content-Length':'5000000'}})),/muito grande/);
+assert.throws(()=>trafficSegments('<kml/>'),/trechos viários/);
+console.log('Calendário local, pontos por movimento, patinete e leitura de fluidez KMZ/KML: OK.');

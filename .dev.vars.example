@@ -1,5 +1,0 @@
-# Copie para .dev.vars apenas no desenvolvimento local, fora do controle de versão.
-# Na nuvem, prefira as configurações seguras do ambiente.
-# ORS_API_KEY=preencha-seguramente
-# NOMINATIM_BASE_URL=https://nominatim.openstreetmap.org
-# OSRM_BASE_URL=https://router.project-osrm.org

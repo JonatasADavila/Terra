@@ -1,0 +1,15 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: terra
+      MYSQL_USER: terra
+      MYSQL_PASSWORD: ${TERRA_MYSQL_PASSWORD:?configure no .env}
+      MYSQL_ROOT_PASSWORD: ${TERRA_MYSQL_ROOT_PASSWORD:?configure no .env}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - terra_mysql:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-terra.sql:ro
+volumes:
+  terra_mysql:

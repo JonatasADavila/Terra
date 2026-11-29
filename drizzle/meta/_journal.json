@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1791827389207,
+      "tag": "0000_mysterious_eternals",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794667911845,
+      "tag": "0001_overrated_rhino",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795293612630,
+      "tag": "0002_tranquil_vanisher",
+      "breakpoints": true
+    }
+  ]
+}

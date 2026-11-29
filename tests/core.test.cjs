@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+require('../public/core.js');
+const C=globalThis.TerraCore;
+assert.deepEqual(C.parseCoordinates('-23.55, -46.63'),{lat:-23.55,lng:-46.63,name:'-23.55000, -46.63000'});
+assert.equal(C.parseCoordinates('91, 20'),null);
+assert.equal(C.parseCoordinates('20, 181'),null);
+assert.equal(C.parseCoordinates('São Paulo'),null);
+assert.equal(C.emission(10000,180,2),0.9);
+assert.equal(C.emission(10000,0,1),0);
+assert.throws(()=>C.emission(1000,180,0));
+assert.equal(C.haversine({lat:0,lng:0},{lat:0,lng:0}),0);
+assert.ok(Math.abs(C.haversine({lat:0,lng:0},{lat:0,lng:1})-111195)<2);
+assert.equal(C.escapeHTML('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;');
+assert.deepEqual(C.duration(3660),{value:'1h01',unit:''});
+console.log('11 verificações de coordenadas, emissões, distância, escape e duração: OK');

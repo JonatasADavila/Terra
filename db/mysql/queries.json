@@ -1,0 +1,178 @@
+{
+  "04574ef273319d6cbc35f9f3": {
+    "sql": "SELECT count(*) AS trips,COALESCE(sum(meters),0) AS meters,COALESCE(sum(points),0) AS points FROM journeys WHERE user_id=? AND status='completed'",
+    "source": "SELECT count(*) AS trips,COALESCE(sum(meters),0) AS meters,COALESCE(sum(points),0) AS points FROM journeys WHERE user_id=? AND status='completed'"
+  },
+  "12d79c0bcbc7c6af34623542": {
+    "sql": "SELECT count(*) AS n FROM favorites WHERE user_id=?",
+    "source": "SELECT count(*) AS n FROM favorites WHERE user_id=?"
+  },
+  "1cf7620926e2fc65cd3f42f9": {
+    "sql": "INSERT INTO confirmations(alert_id,user_id,created) VALUES(?,?,?) ON DUPLICATE KEY UPDATE created=confirmations.created",
+    "source": "INSERT OR IGNORE INTO confirmations(alert_id,user_id,created) VALUES(?,?,?)"
+  },
+  "26147d4a5d7d34311d865db8": {
+    "sql": "SELECT * FROM favorites WHERE user_id=?",
+    "source": "SELECT * FROM favorites WHERE user_id=?"
+  },
+  "2f1967d8b90a11cad808ebfe": {
+    "sql": "DELETE FROM journeys WHERE user_id=?",
+    "source": "DELETE FROM journeys WHERE user_id=?"
+  },
+  "2fefa1c9b3c5f4a9b413a1b9": {
+    "sql": "SELECT COALESCE(SUM(points),0) AS points FROM journeys WHERE user_id=? AND status='completed'",
+    "source": "SELECT COALESCE(SUM(points),0) AS points FROM journeys WHERE user_id=? AND status='completed'"
+  },
+  "32085083dbaef08239aad7c6": {
+    "sql": "SELECT mode,count(*) count,sum(meters) meters FROM journeys WHERE status='completed' GROUP BY mode",
+    "source": "SELECT mode,count(*) count,sum(meters) meters FROM journeys WHERE status='completed' GROUP BY mode"
+  },
+  "3724da50cd17c852ae97db90": {
+    "sql": "SELECT id,mode,traveled_at,meters,replaced_car FROM mobility_logs WHERE user_id=? AND traveled_at>=? AND traveled_at<? ORDER BY traveled_at DESC,created DESC LIMIT 20",
+    "source": "SELECT id,mode,traveled_at,meters,replaced_car FROM mobility_logs WHERE user_id=? AND traveled_at>=? AND traveled_at<? ORDER BY traveled_at DESC,created DESC LIMIT 20"
+  },
+  "3be371f8ea7e76aedde76187": {
+    "sql": "DELETE FROM users WHERE id=?",
+    "source": "DELETE FROM users WHERE id=?"
+  },
+  "452361a48f211adac1f98dcc": {
+    "sql": "SELECT * FROM mobility_logs WHERE user_id=?",
+    "source": "SELECT * FROM mobility_logs WHERE user_id=?"
+  },
+  "487f68b53a03da5d270c32cb": {
+    "sql": "INSERT INTO journeys(id,user_id,mode,started) VALUES(?,?,?,?)",
+    "source": "INSERT INTO journeys(id,user_id,mode,started) VALUES(?,?,?,?)"
+  },
+  "4c13906220bd2878c50c2ea0": {
+    "sql": "SELECT category,count(*) count FROM alerts WHERE status='active' AND expires>? GROUP BY category",
+    "source": "SELECT category,count(*) count FROM alerts WHERE status='active' AND expires>? GROUP BY category"
+  },
+  "4eae54c5054b5989a37f8a70": {
+    "sql": "WITH scores AS (\n    SELECT u.id, u.ranking_alias AS alias, SUM(j.points) AS points\n    FROM journeys j JOIN users u ON u.id=j.user_id\n    WHERE j.status='completed' AND j.finished>=? AND j.finished<? AND j.points>0 AND u.ranking_alias IS NOT NULL\n    GROUP BY u.id,u.ranking_alias\n   ), positions AS (\n    SELECT *, DENSE_RANK() OVER(ORDER BY points DESC) AS place,\n    ROW_NUMBER() OVER(ORDER BY points DESC,alias) AS row_numbered FROM scores\n   ) SELECT alias,points,place,row_numbered AS rank_row,(id=?) AS mine FROM positions WHERE row_numbered<=20 OR id=? ORDER BY row_numbered",
+    "source": "WITH scores AS (\n    SELECT u.id, u.ranking_alias AS alias, SUM(j.points) AS points\n    FROM journeys j JOIN users u ON u.id=j.user_id\n    WHERE j.status='completed' AND j.finished>=? AND j.finished<? AND j.points>0 AND u.ranking_alias IS NOT NULL\n    GROUP BY u.id,u.ranking_alias\n   ), positions AS (\n    SELECT *, DENSE_RANK() OVER(ORDER BY points DESC) AS place,\n    ROW_NUMBER() OVER(ORDER BY points DESC,alias) AS row_numbered FROM scores\n   ) SELECT alias,points,place,row_numbered AS rank_row,(id=?) AS mine FROM positions WHERE row_numbered<=20 OR id=? ORDER BY row_numbered"
+  },
+  "537a9c18f47eecb6d1a4c78f": {
+    "sql": "SELECT * FROM journeys WHERE user_id=?",
+    "source": "SELECT * FROM journeys WHERE user_id=?"
+  },
+  "5b81dc34f27132a9a5a83b18": {
+    "sql": "SELECT DATE_FORMAT(DATE_ADD('1970-01-01', INTERVAL FLOOR(finished/86400000) DAY),'%Y-%m-%d') day,count(*) count FROM journeys WHERE status='completed' AND finished>? GROUP BY day ORDER BY day",
+    "source": "SELECT date(finished/1000,'unixepoch') day,count(*) count FROM journeys WHERE status='completed' AND finished>? GROUP BY day ORDER BY day"
+  },
+  "5c89c7b6245bd7f6ab7bad3d": {
+    "sql": "SELECT mode,traveled_at,meters,replaced_car FROM mobility_logs WHERE id=? AND user_id=?",
+    "source": "SELECT mode,traveled_at,meters,replaced_car FROM mobility_logs WHERE id=? AND user_id=?"
+  },
+  "5f6c7f672c84942a6babfa4a": {
+    "sql": "SELECT COALESCE(SUM(points),0) AS points FROM journeys WHERE user_id=? AND status='completed' AND finished>=? AND finished<?",
+    "source": "SELECT COALESCE(SUM(points),0) AS points FROM journeys WHERE user_id=? AND status='completed' AND finished>=? AND finished<?"
+  },
+  "5fc7bf2fb86b571b45492676": {
+    "sql": "SELECT round(lat,2) lat,round(lng,2) lng,count(*) count FROM alerts WHERE status='active' AND expires>? GROUP BY round(lat,2),round(lng,2)",
+    "source": "SELECT round(lat,2) lat,round(lng,2) lng,count(*) count FROM alerts WHERE status='active' AND expires>? GROUP BY round(lat,2),round(lng,2)"
+  },
+  "618c0016b1abbb2f352e4bdd": {
+    "sql": "INSERT INTO mobility_logs(id,user_id,mode,traveled_at,meters,replaced_car,created) SELECT ?,?,?,?,?,?,? FROM users WHERE id=? AND consent=1",
+    "source": "INSERT INTO mobility_logs(id,user_id,mode,traveled_at,meters,replaced_car,created) SELECT ?,?,?,?,?,?,? FROM users WHERE id=? AND consent=1"
+  },
+  "648d7b2d2c28aef1dd428d9e": {
+    "sql": "SELECT mode,COUNT(*) trips,COALESCE(SUM(meters),0) meters,COALESCE(SUM(CASE WHEN replaced_car=1 THEN meters ELSE 0 END),0) replaced_meters FROM mobility_logs WHERE user_id=? AND traveled_at>=? AND traveled_at<? GROUP BY mode",
+    "source": "SELECT mode,COUNT(*) trips,COALESCE(SUM(meters),0) meters,COALESCE(SUM(CASE WHEN replaced_car=1 THEN meters ELSE 0 END),0) replaced_meters FROM mobility_logs WHERE user_id=? AND traveled_at>=? AND traveled_at<? GROUP BY mode"
+  },
+  "78f86cedadbf03c4c13cdb6f": {
+    "sql": "DELETE FROM confirmations WHERE user_id=? OR alert_id IN (SELECT id FROM alerts WHERE user_id=?)",
+    "source": "DELETE FROM confirmations WHERE user_id=? OR alert_id IN (SELECT id FROM alerts WHERE user_id=?)"
+  },
+  "7be8848c6ef29983e6ade99a": {
+    "sql": "SELECT id,name,kind,lat,lng,created FROM favorites WHERE user_id=? ORDER BY created DESC",
+    "source": "SELECT id,name,kind,lat,lng,created FROM favorites WHERE user_id=? ORDER BY created DESC"
+  },
+  "809b215dc263fd63f1d8f7a4": {
+    "sql": "SELECT a.id,a.category,a.description,a.lat,a.lng,a.severity,a.status,a.created,a.expires,(a.user_id=?) AS mine,(SELECT count(*) FROM confirmations c WHERE c.alert_id=a.id) AS confirmations,EXISTS(SELECT 1 FROM confirmations c WHERE c.alert_id=a.id AND c.user_id=?) AS confirmedByMe FROM alerts a WHERE a.status='active' AND a.expires>? AND a.lat BETWEEN ? AND ? AND a.lng BETWEEN ? AND ? ORDER BY a.created DESC LIMIT 200",
+    "source": "SELECT a.id,a.category,a.description,a.lat,a.lng,a.severity,a.status,a.created,a.expires,(a.user_id=?) AS mine,(SELECT count(*) FROM confirmations c WHERE c.alert_id=a.id) AS confirmations,EXISTS(SELECT 1 FROM confirmations c WHERE c.alert_id=a.id AND c.user_id=?) AS confirmedByMe FROM alerts a WHERE a.status='active' AND a.expires>? AND a.lat BETWEEN ? AND ? AND a.lng BETWEEN ? AND ? ORDER BY a.created DESC LIMIT 200"
+  },
+  "80fee8d788c244e619b4708a": {
+    "sql": "INSERT INTO alerts(id,user_id,category,description,lat,lng,severity,created,expires) VALUES(?,?,?,?,?,?,?,?,?)",
+    "source": "INSERT INTO alerts(id,user_id,category,description,lat,lng,severity,created,expires) VALUES(?,?,?,?,?,?,?,?,?)"
+  },
+  "83532a0eb3e5b8be5cf3fbdd": {
+    "sql": "SELECT * FROM alerts WHERE user_id=?",
+    "source": "SELECT * FROM alerts WHERE user_id=?"
+  },
+  "866e08d84c09eb88b482fb98": {
+    "sql": "SELECT * FROM confirmations WHERE user_id=?",
+    "source": "SELECT * FROM confirmations WHERE user_id=?"
+  },
+  "8d251b2bc8e3368f2a0a3d6b": {
+    "sql": "DELETE FROM favorites WHERE user_id=?",
+    "source": "DELETE FROM favorites WHERE user_id=?"
+  },
+  "8ec3f59a9dda88fcee548955": {
+    "sql": "SELECT mode,COUNT(*) trips,COALESCE(SUM(meters),0) meters FROM journeys WHERE user_id=? AND status='completed' AND finished>=? AND finished<? GROUP BY mode",
+    "source": "SELECT mode,COUNT(*) trips,COALESCE(SUM(meters),0) meters FROM journeys WHERE user_id=? AND status='completed' AND finished>=? AND finished<? GROUP BY mode"
+  },
+  "8f40c9031c6e3f8b4855745d": {
+    "sql": "DELETE FROM favorites WHERE id=? AND user_id=?",
+    "source": "DELETE FROM favorites WHERE id=? AND user_id=?"
+  },
+  "910b50980ba93d119b2c3331": {
+    "sql": "DELETE FROM alerts WHERE user_id=?",
+    "source": "DELETE FROM alerts WHERE user_id=?"
+  },
+  "98719c8422e2f091f9ac65a0": {
+    "sql": "SELECT * FROM users WHERE id=?",
+    "source": "SELECT * FROM users WHERE id=?"
+  },
+  "9c1c4cfa18331517f6e6d811": {
+    "sql": "UPDATE users SET ranking_alias=? WHERE id=?",
+    "source": "UPDATE users SET ranking_alias=? WHERE id=?"
+  },
+  "a23bc78ae894dc46b80882c6": {
+    "sql": "UPDATE journeys SET status='cancelled' WHERE user_id=? AND status='active'",
+    "source": "UPDATE journeys SET status='cancelled' WHERE user_id=? AND status='active'"
+  },
+  "a2a22d2b299bb09b44fb759f": {
+    "sql": "UPDATE users SET name=?,consent=? WHERE id=?",
+    "source": "UPDATE users SET name=?,consent=? WHERE id=?"
+  },
+  "a5db3b16e689e9239bc30b98": {
+    "sql": "SELECT count(*) trips,COALESCE(sum(meters),0) meters,COALESCE(sum(points),0) points FROM journeys WHERE status='completed'",
+    "source": "SELECT count(*) trips,COALESCE(sum(meters),0) meters,COALESCE(sum(points),0) points FROM journeys WHERE status='completed'"
+  },
+  "aec56bbbb46267369affad67": {
+    "sql": "UPDATE journeys SET status='cancelled' WHERE id=? AND user_id=? AND status='active'",
+    "source": "UPDATE journeys SET status='cancelled' WHERE id=? AND user_id=? AND status='active'"
+  },
+  "b06619774ef4b8488f77104e": {
+    "sql": "UPDATE alerts SET status='resolved' WHERE id=? AND (user_id=? OR ?='manager')",
+    "source": "UPDATE alerts SET status='resolved' WHERE id=? AND (user_id=? OR ?='manager')"
+  },
+  "b56004957b8e38c424a726d8": {
+    "sql": "SELECT * FROM journeys WHERE id=? AND user_id=?",
+    "source": "SELECT * FROM journeys WHERE id=? AND user_id=?"
+  },
+  "ba658db9ede20b42da46f53a": {
+    "sql": "SELECT id,mode,status,meters,seconds,points FROM journeys WHERE id=? AND user_id=?",
+    "source": "SELECT id,mode,status,meters,seconds,points FROM journeys WHERE id=? AND user_id=?"
+  },
+  "bafd58b3a82a8179b64839ac": {
+    "sql": "DELETE FROM mobility_logs WHERE user_id=?",
+    "source": "DELETE FROM mobility_logs WHERE user_id=?"
+  },
+  "c5a874fb70c0f97c82cfe8ce": {
+    "sql": "DELETE FROM mobility_logs WHERE id=? AND user_id=?",
+    "source": "DELETE FROM mobility_logs WHERE id=? AND user_id=?"
+  },
+  "d7a9a510a2dcbe7c230d67d0": {
+    "sql": "SELECT * FROM alerts WHERE id=? AND status='active' AND expires>?",
+    "source": "SELECT * FROM alerts WHERE id=? AND status='active' AND expires>?"
+  },
+  "e3ecff9c08b26e88a8101626": {
+    "sql": "SELECT id,mode,status,started,finished,meters,seconds,points FROM journeys WHERE user_id=? ORDER BY started DESC LIMIT 50",
+    "source": "SELECT id,mode,status,started,finished,meters,seconds,points FROM journeys WHERE user_id=? ORDER BY started DESC LIMIT 50"
+  },
+  "f0874d23fb0b4bc85512fff3": {
+    "sql": "INSERT INTO favorites(id,user_id,name,kind,lat,lng,created) VALUES(?,?,?,?,?,?,?)",
+    "source": "INSERT INTO favorites(id,user_id,name,kind,lat,lng,created) VALUES(?,?,?,?,?,?,?)"
+  }
+}
